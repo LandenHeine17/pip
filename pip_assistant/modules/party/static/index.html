@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pip · Party Fowl</title>
+<link rel="stylesheet" href="/pip.css">
+<style>
+.now{padding:12px;border-radius:12px;background:var(--soft)}
+.now .title{font-weight:700}
+.now .meta{color:var(--muted);font-size:.86rem;margin-top:2px}
+.problem{color:#c0392b;margin-top:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{padding:4px 10px;border-radius:999px;background:var(--soft);font-size:.86rem}
+h2{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:18px 0 6px}
+#said{min-height:1.2em;color:var(--muted);font-size:.9rem;margin-top:6px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <div><h1>Party Fowl</h1><div class="sub">The party game on the TV (D-155)</div></div></div>
+</header>
+<section>
+  <div id="now"><div class="empty">Loading…</div></div>
+  <div class="row" id="buttons"></div>
+  <div id="said"></div>
+
+  <h2>Things to say</h2>
+  <div class="row">
+    <span class="chip">"Pip, start Party Fowl"</span><span class="chip">"Pip, let's play Party Fowl"</span>
+    <span class="chip">"Pip, end the party"</span><span class="chip">"Pip, close Party Fowl"</span>
+  </div>
+  <div class="sub">The game's host screen goes on the monitor and Pip presses its "Click anywhere to start the party"
+    himself, so its sound comes on and it fills the screen. Everyone joins on their phones with the room code on the TV.
+    Pip still hears and talks while it's up; his face comes back when it's taken down (or when a video goes up).
+    If the monitor's browser reloads (its fresh start at 4 am), Pip presses start again, which opens a new room.
+    The host screen's address is a setting (<a href="/settings">Settings → party</a>): the game only lets a TV screen in
+    from the laptop that runs it, so it's the laptop's own address. Nothing is kept.</div>
+</section>
+</main>
+<script src="/pip.js"></script>
+<script>
+function show(r) {
+  $("now").innerHTML = !r.has_url
+    ? `<div class="empty">The game's address isn't set yet: <a href="/settings">Settings → party → url</a>.</div>`
+    : r.up
+      ? `<div class="now"><div class="title">🐔 Party Fowl is up on the TV</div>
+         <div class="meta">${r.pressed ? "Started (Pip pressed its start screen)." : "Waiting for its start screen to press…"}</div>
+         ${r.problem ? `<div class="problem">${esc(r.problem)}</div>` : ""}</div>`
+      : `<div class="empty">Party Fowl isn't up.</div>`;
+  $("buttons").innerHTML = !r.has_url ? "" : r.up
+    ? `<button data-op="close">Take it down</button>` : `<button data-op="start">Put it on the TV</button>`;
+}
+async function load() { const r = await pip.act(pip.get("status")); if (r) show(r); }
+document.addEventListener("click", async (ev) => {
+  const btn = ev.target.closest("button[data-op]"); if (!btn) return;
+  btn.disabled = true;
+  const r = await pip.act(pip.post(btn.dataset.op, {}));
+  if (r) { show(r); $("said").textContent = r.said || ""; }
+  btn.disabled = false;
+});
+pip.live(load);
+load();
+</script>
+</body>
+</html>

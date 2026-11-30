@@ -421,6 +421,8 @@ Built in small steps. Each step ends with something you can try.
 
 **Cleanup (2026-11-26, D-154):** the Ziggletron import (`core/migrate.py`, `/api/migrate`, the Settings box) and the memory inbox are gone: `Memory.add` always saves an active memory, and `confirm_pending`, `approve`, `prune`, the `approve_memory` action, the dashboard's approve/reject and the inbox on the Memory page and Overview are removed (the `why_pending` column stays so old databases load). The M0 wake-word tools, `m0/sandbox_test.py`, `load_test.py` and the openWakeWord patch are deleted (in git history), with their data on the Pi (about 8 GB).
 
+**Party Fowl on the TV (2026-11-30, D-155):** a module, `party`, built with the hooks every module has (the `party` action, `room_heard` for "start Party Fowl" / "end the party" as a `Done`, `summary`, `tv` and a `party` box covering the monitor through the screen's `api.cover`, its page, one background job). The job, `_presser`, looks every 3 s while the game is up and presses the game's "Click anywhere" through Chromium's DevTools port (`party/cdp.py`: `Target.getTargets` finds the game's iframe, `Target.attachToTarget` with `flatten`, then `Runtime.evaluate` with `userGesture`), so the game starts its sound and goes full screen. The kiosk (`deploy/tv/tv-kiosk.sh`) now opens that port on 127.0.0.1 (`--remote-debugging-port=9222`; declared by the module as `lan:monitor-browser`). pip-web's monitor data gained `monitor` (is this the Pi's own browser, `is_monitor`), given to module boxes as `h.isMonitor()`, so the game opens only on the TV.
+
 ## 15. Review
 
 Approved 2026-11-04 (D-78). The one change requested then is in §6 (D-77, since replaced by D-90).

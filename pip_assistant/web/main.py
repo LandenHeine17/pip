@@ -362,7 +362,9 @@ def build_app(bus, state: State, cfg: dict | None = None) -> Starlette:
                "box_scripts": box_scripts, "face": face_look, "route": state.route,
                # Does this page play Pip's sounds (a video, a song clip)? The monitor does while Pip is in the room;
                # a phone that has him plays them itself (static/phone.js); any other viewer stays quiet (D-149)
-               "sound_here": state.route == "room" and is_monitor(request)}
+               "sound_here": state.route == "room" and is_monitor(request),
+               # Is this the monitor's own browser? (Something that must open only once, on the TV: D-155)
+               "monitor": is_monitor(request)}
         try:
             r = await bus.request("core", "core.tv", timeout=3)
             out.update(r.private or {})

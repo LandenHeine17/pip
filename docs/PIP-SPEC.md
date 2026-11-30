@@ -335,6 +335,11 @@ flowchart TD
 - **Guess the song**: a 30-second clip from Deezer plays on the monitor (never the title); name the song or who sings it. "Play it again" replays it.
 - "Skip", "repeat the question", "what's the score", "stop the game" are done at once. Points go to whoever Pip recognises by voice, else "Guest"; finished games count on the Games page's all-time board.
 
+### Party Fowl on the TV (built 2026-11-30, D-155)
+- The `party` module puts the owner's party game, **Party Fowl** (like Jackbox: everyone plays on their phones), on the monitor: "Pip, start Party Fowl", or the Party Fowl page. "Pip, end the party" takes it down. Both are done at once, without Claude.
+- The game's host screen waits on "Click anywhere to start the party"; **Pip presses it himself** (through the monitor browser's DevTools port), so its sound comes on and it **fills the whole screen**. His face comes back when it's taken down; he still hears and talks meanwhile. If the monitor's page reloads (the 4 am fresh browser), he presses it again, which opens a new room.
+- It opens only on the monitor itself, never on a phone or laptop showing the screen (that would be a second host screen). The address is the laptop's own (`[modules.party] url`): the game only lets a TV screen in from there. Nothing is kept.
+
 ### Hall of Fame (built 2026-11-24, D-147)
 - The `hall_of_fame` module: the funny moments from talking with Pip, kept apart from his memories. A memory is a fact he uses in every answer; a moment is something to look back on, so it isn't sent to Claude with every request.
 - **"Pip, save that to the hall of fame"** keeps the lines that made the moment, **word for word**, with who said each (Pip's own lines too; a voice he doesn't know is "Someone"), under a short title. Only when someone asks: he never saves one on his own. At most 8 lines; passwords, codes and numbers are refused; the same moment isn't saved twice.

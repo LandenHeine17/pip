@@ -792,8 +792,11 @@ const BOXES = {
 const MODULE_BOXES = {};
 // soundHere(): should this page play sounds (a video, a song clip)? The monitor does while Pip is in the room, a
 // phone that has him does instead (D-149), any other page showing the screen stays quiet.
+// isMonitor(): is this the monitor's own browser on the Pi (not a phone or laptop showing the screen)? Something that
+// must only run once, on the TV (a game's host screen, D-155), checks it.
 const H = { fill, esc, none, at, serverNow, state: () => shown(),   // what a module's drawing may use
-            soundHere: () => window.PipPhone ? window.PipPhone.active : Boolean(data.sound_here) };
+            soundHere: () => window.PipPhone ? window.PipPhone.active : Boolean(data.sound_here),
+            isMonitor: () => Boolean(data.monitor) && location.pathname !== "/phone" };
 window.PipMonitor = { box(kind, draw) { MODULE_BOXES[kind] = draw; redraw(kind); } };
 const loadedScripts = new Set();
 function loadBoxScripts(urls) {

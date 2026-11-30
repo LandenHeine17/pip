@@ -1,0 +1,44 @@
+# Party Fowl on the TV (D-155): the owner's own party game (like Jackbox: everyone plays on their phones, the
+# game's host screen shows on a TV). "Pip, start Party Fowl" puts the host screen on the monitor, and Pip presses its
+# "Click anywhere to start the party" himself, through the monitor browser's DevTools port (cdp.py; the kiosk opens it
+# on 127.0.0.1 only, deploy/tv/tv-kiosk.sh). The game then fills the whole screen; Pip still hears and talks.
+# "Pip, end the party" (or the Party Fowl page) takes it down and his face comes back. Keeps nothing.
+# The host screen's address is a setting (`url`): the game's server only lets a TV screen in from the owner's laptop,
+# so Pip opens it on the laptop's own server over Tailscale. That address is kept out of the repo (it's public): it's
+# set in ~/pip-data/settings.toml [modules.party] url, or on the Settings page.
+
+name = "party"
+kind = "skill"
+summary = "Puts the Party Fowl party game on the monitor and presses its start screen, so everyone can play on their phones."
+says_examples = ["Pip, start Party Fowl", "Pip, let's play Party Fowl", "Pip, end the party"]
+offline = false                     # the game runs on the owner's laptop
+# "lan:monitor-browser": it talks to the monitor's own browser on 127.0.0.1 (its DevTools port, cdp.py), not through
+# ctx.http. It reaches nothing on the internet itself: the monitor's browser loads the game.
+permissions = ["lan:monitor-browser"]
+needs = ["screen"]                  # to cover the monitor with the game, and put the screen back after
+
+[settings.url]
+default = ""
+explain = "The game's host screen, opened on the monitor (for example http://<laptop>:3000/host). It has to be the laptop's own address: the game only lets a TV screen in from there."
+
+[settings.devtools_port]
+default = 9222
+explain = "The monitor browser's DevTools port, which Pip uses to press the game's start screen (deploy/tv/tv-kiosk.sh opens it). Change both together."
+
+[claude]
+instructions = """
+Party Fowl (the household's party game, played on phones with the host screen on the monitor): only when they ask to \
+play or start it, reply with ONLY: ACTION {"do": "party", "op": "start"}; {"do": "party", "op": "close"} takes it down.
+"""
+
+[monitor.party]                     # the game's box: put up and taken down by this module (screen api cover/uncover)
+label = "Party Fowl"
+size = [9, 8]
+once = true
+aliases = ["party fowl", "party game"]
+
+[dashboard]
+page = "index.html"
+label = "Party Fowl"
+group = "fun"
+icon = "🐔"
