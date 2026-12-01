@@ -151,7 +151,9 @@ fi
 write_config trusted
 started
 
-# Pip's own account appears the first time Pip asks (an ordinary account, not an admin). Check it works.
+# Pip's own account (an ordinary one, not an admin). The server makes an account for a trusted header only when its
+# web page is opened that way (the API doesn't), so open it once as Pip; then check Pip can use the API.
+curl -fs -o /dev/null -H "Remote-User: pip" "http://127.0.0.1:$PORT$BASE/app/" || true
 if curl -fs -H "Remote-User: pip" "http://127.0.0.1:$PORT$BASE/rest/ping?v=1.16.1&c=pip&f=json" | grep -q '"status":"ok"'; then
   echo "Pip can use the music server."
 else

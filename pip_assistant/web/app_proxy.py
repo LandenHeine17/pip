@@ -41,6 +41,8 @@ def make_proxy(mods: dict, transport: httpx.AsyncBaseTransport | None = None):
         user_header = app.get("user_header", "").lower()
         headers = [(k, v) for k, v in request.headers.items()
                    if k.lower() not in HOP_BY_HOP and (not user_header or k.lower() != user_header)]
+        if not any(k.lower() == "accept-encoding" for k, _ in headers):
+            headers.append(("Accept-Encoding", "identity"))   # else httpx asks for gzip the browser never asked for
         if user_header and any(rest == p or rest.startswith(p + "/") or rest.startswith(p + ".") for p in app["signed"]):
             headers.append((app["user_header"], app["user"]))
         body = await request.body()
