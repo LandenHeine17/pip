@@ -7,6 +7,8 @@ A routine is a name, the phrases that run it ("goodnight", "good night"), and it
     say      a line: {"do": "say", "text": "Goodnight!"}
     read     something Pip reads out (readouts.py: weather, today, tomorrow, alarm, todos, missed, fun):
              {"do": "read", "what": "tomorrow"}
+    music    put music on, through the music module ("jazz", an artist, a playlist; "" for anything), or "stop"
+             (D-156): {"do": "music", "what": "stop"}
 Five come built in (BUILT_IN below); they can be changed and put back, not deleted. More are made on the
 Routines page (static/index.html). Everything is kept in its own tables, routines_list and routines_state.
 
@@ -52,14 +54,16 @@ CREATE TABLE IF NOT EXISTS routines_state (key TEXT PRIMARY KEY, value TEXT NOT 
 BUILT_IN = {
     "goodnight": {"name": "Goodnight", "phrases": ["goodnight", "good night", "night night"], "steps": [
         {"do": "switch", "target": "lights", "on": False}, {"do": "switch", "target": "fans", "on": True},
-        {"do": "say", "text": "Goodnight!"}, {"do": "read", "what": "alarm"}, {"do": "read", "what": "tomorrow"}]},
+        {"do": "music", "what": "stop"}, {"do": "say", "text": "Goodnight!"}, {"do": "read", "what": "alarm"},
+        {"do": "read", "what": "tomorrow"}]},
     "wakeup": {"name": "Wake-up", "phrases": [], "starts": "rings", "steps": [
         {"do": "switch", "target": "lights", "on": True}]},
     "briefing": {"name": "Morning briefing", "phrases": ["good morning"], "starts": "stopped", "steps": [
         {"do": "say", "text": "Good morning!"}, {"do": "read", "what": "weather"}, {"do": "read", "what": "today"},
         {"do": "read", "what": "todos"}, {"do": "read", "what": "fun"}]},
     "out": {"name": "Heading out", "phrases": ["i'm heading out", "i'm leaving", "i'm going out", "heading out"],
-            "steps": [{"do": "switch", "target": "everything", "on": False}, {"do": "say", "text": "See you later!"}]},
+            "steps": [{"do": "switch", "target": "everything", "on": False}, {"do": "music", "what": "stop"},
+                      {"do": "say", "text": "See you later!"}]},
     "back": {"name": "I'm back", "phrases": ["i'm back", "i'm home", "we're back", "we're home"], "steps": [
         {"do": "switch", "target": "lights", "on": True}, {"do": "say", "text": "Welcome back!"},
         {"do": "read", "what": "missed"}]},
@@ -105,8 +109,10 @@ def check_steps(steps) -> list[dict]:
             if s.get("what") not in READS:
                 raise Invalid("Read out what? " + ", ".join(READS))
             out.append({"do": "read", "what": s["what"]})
+        elif do == "music":
+            out.append({"do": "music", "what": re.sub(r"\s+", " ", str(s.get("what") or "")).strip()[:60]})
         else:
-            raise Invalid("Each step switches something, says something or reads something out.")
+            raise Invalid("Each step switches something, says something, reads something out or plays music.")
     return out
 
 
@@ -173,10 +179,13 @@ class Routines(Module):
         return " ".join(p for p in parts if p)
 
     async def switch(self, r: dict) -> list[str]:
-        """Do its switch steps, in order. Returns what couldn't be switched."""
+        """Do its switch and music steps, in order. Returns what couldn't be switched."""
         home = self.ctx.module("home_control")
         missed = []
         for s in r["steps"]:
+            if s["do"] == "music":
+                await self.music(s["what"])
+                continue
             if s["do"] != "switch" or home is None:
                 continue
             try:
@@ -187,6 +196,16 @@ class Routines(Module):
                 log.exception("a routine's switch step failed")
                 missed.append(f"the {s['target']}")
         return missed
+
+    async def music(self, what: str) -> None:
+        """A music step: put music on, or stop it (the music module's api; skipped while it's off)."""
+        music = self.ctx.module("music")
+        if music is None:
+            return
+        try:
+            await music.play(what)
+        except Exception:
+            log.exception("a routine's music step failed")
 
     def before(self, r: dict) -> None:
         """What running it changes besides its steps: heading out starts keeping what rings; it's remembered as
@@ -307,6 +326,7 @@ class Routines(Module):
             home = self.ctx.module("home_control")
             wake = self.next_wake()
             return {"routines": self.all(), "reads": READS, "devices": home.devices() if home else None,
+                    "music": self.ctx.module("music") is not None,
                     "wake": {"due": wake["due"], "repeat": wake["repeat"]} if wake else None,
                     "wake_label": self.ctx.settings.get("wake_label"), "last": self.state("last"),
                     "out_since": self.state("out_since")}

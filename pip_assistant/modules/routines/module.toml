@@ -16,7 +16,7 @@ offline = false                     # the routines' switching works offline; the
 # line from Wikipedia's "on this day".
 permissions = ["network:api.open-meteo.com", "network:geocoding-api.open-meteo.com", "network:en.wikipedia.org"]
 needs = []
-uses = ["home_control", "calendar", "todos"]   # each step is skipped if its module is off
+uses = ["home_control", "calendar", "todos", "music"]   # each step is skipped if its module is off
 
 [settings.wake_label]
 default = "wake up"

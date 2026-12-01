@@ -75,6 +75,7 @@ function stepText(s) {
     return `Turn ${s.on ? "on" : "off"} ${t ? t[1].replace(/ \(.*/, "").toLowerCase() : esc(s.target)}`;
   }
   if (s.do === "say") return `Say "${esc(s.text)}"`;
+  if (s.do === "music") return s.what === "stop" ? "Stop the music" : `Play music: ${esc(s.what || "anything")}`;
   return `Read out: ${esc((data.reads[s.what] || s.what).toLowerCase())}`;
 }
 function starts(r) {
@@ -90,7 +91,8 @@ function show() {
                                    : `No wake-up alarm set. Say "Pip, set my wake-up alarm for 8".`)
     + (data.out_since ? ` · Out since ${esc(when(data.out_since))}.` : "")
     + (data.last ? ` · Last run: ${esc(data.last.name)}, ${esc(when(data.last.at))}.` : "")
-    + (data.devices === null ? " · Home control is off: switch steps are skipped." : "");
+    + (data.devices === null ? " · Home control is off: switch steps are skipped." : "")
+    + (data.music === false ? " · Music is off: music steps are skipped." : "");
   $("list").innerHTML = data.routines.map(r => `<div class="rt">
       <div class="top"><span class="name">${esc(r.name)}${r.builtin ? "" : ' <span class="tag">yours</span>'}</span>
         <button data-run="${esc(r.id)}">Run now</button><button data-edit="${esc(r.id)}">Change</button>
@@ -114,10 +116,12 @@ function stepRow(s) {
       <select class="on">${opt("true", "on", s.on)}${opt("false", "off", !s.on)}</select>`;
   } else if (s.do === "say") {
     fields = `<input class="text" maxlength="200" value="${esc(s.text || "")}" placeholder="Enjoy the movie!">`;
+  } else if (s.do === "music") {
+    fields = `<input class="music" maxlength="60" value="${esc(s.what || "")}" placeholder="jazz, an artist, a playlist, or stop">`;
   } else {
     fields = `<select class="what">${Object.entries(data.reads).map(([k, v]) => opt(k, v, k === s.what)).join("")}</select>`;
   }
-  return `<div class="step"><select class="do">${opt("switch", "Switch", s.do === "switch")}${opt("say", "Say", s.do === "say")}${opt("read", "Read out", s.do === "read")}</select>
+  return `<div class="step"><select class="do">${opt("switch", "Switch", s.do === "switch")}${opt("say", "Say", s.do === "say")}${opt("read", "Read out", s.do === "read")}${opt("music", "Music", s.do === "music")}</select>
     ${fields}<button type="button" class="ghost up" title="Move up">↑</button><button type="button" class="ghost rm" title="Remove">✕</button></div>`;
 }
 function readSteps() {
@@ -125,6 +129,7 @@ function readSteps() {
     const d = el.querySelector(".do").value;
     if (d === "switch") return {do: d, target: el.querySelector(".target").value, on: el.querySelector(".on").value === "true"};
     if (d === "say") return {do: d, text: el.querySelector(".text").value};
+    if (d === "music") return {do: d, what: el.querySelector(".music").value};
     return {do: d, what: el.querySelector(".what").value};
   });
 }
@@ -143,7 +148,8 @@ $("e-steps").addEventListener("change", ev => {
   const steps = readSteps();
   const i = [...document.querySelectorAll("#e-steps .step")].indexOf(ev.target.closest(".step"));
   steps[i] = ev.target.value === "switch" ? {do: "switch", target: "lights", on: true}
-           : ev.target.value === "say" ? {do: "say", text: ""} : {do: "read", what: "weather"};
+           : ev.target.value === "say" ? {do: "say", text: ""} : ev.target.value === "music" ? {do: "music", what: ""}
+           : {do: "read", what: "weather"};
   drawSteps(steps);
 });
 $("e-steps").addEventListener("click", ev => {

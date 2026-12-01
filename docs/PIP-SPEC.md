@@ -318,7 +318,7 @@ flowchart TD
 ### Devices (M3, started 2026-11-15)
 - **Home control** (D-132, D-139, D-140): the lamps and the fan, each on a smart plug. "Pip, turn on the lights" (every lamp, never the fan) / "turn off the desk lamp" / "turn on the tv lamp" / "is the fan on?" / "turn everything off". The devices are the ones paired in the Smart Life app, called by their names there (hyphens don't matter) or other names in Settings → home_control (nicknames); a device with lamp, light or bulb in its names is a light. The dashboard has a **Home** page (each device, how Pip reaches it, the groups) and a Home card on the front page with an On/Off button each. The Pi, on Ethernet, hosts a Wi-Fi network for the plugs (`pip-plugs`); a device on it is switched directly (no internet needed once Pip has started), any other through Tuya's cloud.
 - Pip becomes the device hub on the Pi, with no Home Assistant (D-18, D-36): the Eightree plugs already switch over the local Tuya protocol (above); still to come, ESP32/ESPHome devices announcing themselves over MQTT and appearing on the dashboard for approval. New brands are added as one adapter module each.
-- Music from local files on Pip's speaker (D-20).
+- Music from the household's own library on Pip's speaker (D-20, D-156): see Music below.
 
 ### Routines (built 2026-11-24, D-143)
 - A routine is a few steps done together by one phrase: switch a device or group, say a line, read something out. Anyone in the room can run them. Five come built in, and your own are made on the dashboard's **Routines** page (not by voice); the built-ins can be changed there and put back.
@@ -339,6 +339,16 @@ flowchart TD
 - The `party` module puts the owner's party game, **Party Fowl** (like Jackbox: everyone plays on their phones), on the monitor: "Pip, start Party Fowl", or the Party Fowl page. "Pip, end the party" takes it down. Both are done at once, without Claude.
 - The game's host screen waits on "Click anywhere to start the party"; **Pip presses it himself** (through the monitor browser's DevTools port), so its sound comes on and it **fills the whole screen**. His face comes back when it's taken down; he still hears and talks meanwhile. If the monitor's page reloads (the 4 am fresh browser), he presses it again, which opens a new room.
 - It opens only on the monitor itself, never on a phone or laptop showing the screen (that would be a second host screen). The address is the laptop's own (`[modules.party] url`): the game only lets a TV screen in from there. Nothing is kept.
+
+### Music (built 2026-11-30, D-156)
+- The household's own "Spotify": the music files in `~/music` on the Pi (a folder per artist and album, tagged), served by **Navidrome**, a music server that runs beside Pip (set up once with `deploy/music-server.sh`). Its web app, at the dashboard's address plus `/m/music/app/`, is the music app on any of the owner's devices (browse, playlists, listen there). Nothing streams from outside, and nothing about the music leaves the Pi.
+- **"Pip, play some jazz" / "play Taylor Swift" / "play the Road trip playlist"**: an artist, album, song, playlist or genre. **"Pip, put on something chill" / "something Sam would like"**: Claude looks through the library first and picks songs that are there, using what it knows of their taste. "Queue up …" adds after what's playing. "Play my liked songs".
+- When the songs run out, **the radio** keeps going with more like them (the same artists, then the same genre) until "Pip, stop the radio".
+- Said to Pip, done at once without Claude: pause, play, skip / next, back, play that again, stop the music, louder, quieter, volume 30, mute, shuffle, **"what's this song?"**, **"I like this song"** (kept in your liked songs if Pip knows your voice, and starred in the music app), "show the music" (big on the monitor) and "take down the music".
+- It plays from the monitor through the speakerphone, **quieter while Pip listens or talks**, with a small now-playing strip at the bottom of the screen. While a video, a game or a party is on the monitor it waits, and carries on after. On a phone that has Pip (D-149), it plays there.
+- **Offers**: now and then, when people are hanging out and nothing's on, Pip may offer to put music on (between 10:00 and 22:00, at most once in 4 hours; settings). He never starts it himself.
+- **Routines** have a Music step ("play lofi", or "stop"); Goodnight and Heading out stop the music (for routines made from now on, or put back on the Routines page).
+- The **Music** page: what's playing, the controls, the queue, search and play, the genres, "Look for new music", and the link to the music app. Paused for an hour, the music is cleared away. Kept: only liked songs (Settings → Your data); never what was said.
 
 ### Hall of Fame (built 2026-11-24, D-147)
 - The `hall_of_fame` module: the funny moments from talking with Pip, kept apart from his memories. A memory is a fact he uses in every answer; a moment is something to look back on, so it isn't sent to Claude with every request.

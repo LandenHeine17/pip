@@ -53,6 +53,7 @@ class ModuleInfo:
     account_panel: str = ""                           # its part of a Google account's settings (in static/)
     person_panel: str = ""                            # its part of a person's profile page (in static/)
     boxes: dict = field(default_factory=dict)         # kinds of box it adds to the monitor ([monitor.<kind>])
+    app: dict = field(default_factory=dict)           # a web app it runs beside Pip on this Pi ([app], _app below)
     enabled: bool = True
 
     @property
@@ -111,7 +112,7 @@ def read(folder: Path, user: dict | None = None) -> ModuleInfo:
                       page=dash.get("page", ""), label=dash.get("label", ""), group=str(dash.get("group", "")),
                       icon=str(dash.get("icon", "")), tab=bool(dash.get("tab", False)),
                       account_panel=dash.get("account_panel", ""), person_panel=dash.get("person_panel", ""),
-                      boxes=boxes, enabled=enabled)
+                      boxes=boxes, app=_app(f, t.get("app")), enabled=enabled)
 
 
 def _box(f: Path, kind: str, b) -> dict:
@@ -135,6 +136,28 @@ def _box(f: Path, kind: str, b) -> dict:
         raise ModuleError(f"{f}: [monitor.{kind}] takes: short lowercase names, not type/x/y/w/h/color")
     return {"label": b["label"], "size": tuple(size), "once": bool(b.get("once", False)), "takes": tuple(takes),
             "aliases": aliases, "name": str(b.get("explain") or b["label"].lower())}
+
+
+def _app(f: Path, a) -> dict:
+    """The [app] table: a web app the module runs beside Pip on this Pi (the music module's music server, D-156),
+    which pip-web passes through at /m/<name>/app/ (only to 127.0.0.1, never anywhere else).
+
+        port         where it listens on 127.0.0.1
+        user_header  the header the app trusts for who's signed in (from 127.0.0.1 only); pip-web always removes
+                     it from what browsers send, so nobody can sign themselves in as someone else
+        user         who pip-web signs in as, only on the `signed` paths (Pip's own playing of songs)
+        signed       those paths, under /m/<name>/app/ ("rest/stream")"""
+    if a is None:
+        return {}
+    port, header, user = a.get("port") if isinstance(a, dict) else None, str((a or {}).get("user_header", "")), str((a or {}).get("user", ""))
+    signed = list((a or {}).get("signed") or [])
+    if not (isinstance(port, int) and 1024 <= port <= 65535):
+        raise ModuleError(f"{f}: [app] port is a number from 1024 to 65535")
+    if signed and not (re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*", header) and re.fullmatch(r"[a-z][a-z0-9_-]*", user)):
+        raise ModuleError(f"{f}: [app] signed paths need a user_header and a user")
+    if any(not isinstance(x, str) or not re.fullmatch(r"[A-Za-z0-9_./-]+", x) or ".." in x for x in signed):
+        raise ModuleError(f"{f}: [app] signed paths are plain paths like \"rest/stream\"")
+    return {"port": port, "user_header": header, "user": user, "signed": tuple(signed)}
 
 
 def discover(cfg: dict | None = None, root: Path | None = None) -> list[ModuleInfo]:

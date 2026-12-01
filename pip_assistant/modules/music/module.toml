@@ -1,0 +1,83 @@
+# Music (D-156, D-20, PIP-NEW-090): the household's own music library, played on Pip's speaker. The music lives in a
+# folder on the Pi (~/music), and a music server, Navidrome, runs beside Pip (deploy/music-server.sh sets it up): it's
+# also the household's own "Spotify", a music app on any of the owner's devices at /m/music/app/. Nothing streams from
+# outside, and the server is set up so nothing about the music leaves the Pi.
+# "Pip, play some jazz", "play Taylor Swift", "put on something chill", "something Sam would like": Claude picks from
+# the library (it looks the library up first; never the whole library with every request). Pause, play, skip, back,
+# louder, quieter, a volume, mute, shuffle, "what's this song?" and "I like this song" are done at once, without
+# Claude. When the queue runs low the radio adds more like it (the same artists and genre) until told to stop. Now and
+# then, when people are hanging out and nothing's on, Pip may offer to put music on (Claude decides; at most once in a
+# while, and only in the daytime). Routines can start or stop it. It plays quieter while Pip listens or talks, pauses
+# while a video, a game or a party covers the monitor, and plays on a phone that has Pip's sound (D-149).
+# Keeps only the songs people say they like (theirs, by voice); never what was said.
+
+name = "music"
+kind = "skill"
+summary = "Plays the household's own music library on Pip's speaker: by voice, picks for a mood, and keeps a radio going."
+says_examples = ["Pip, play some jazz", "Pip, put on something chill", "Pip, play Taylor Swift", "Pip, skip",
+                 "Pip, what's this song?", "Pip, I like this song", "Pip, stop the music"]
+offline = false                     # the music is on the Pi, but asking for it goes through Claude
+permissions = ["network:127.0.0.1"] # only the music server on this Pi (the monitor's browser plays the songs from it)
+needs = ["screen"]                  # "show the music" covers the monitor; music pauses while something else covers it
+
+[app]                               # the music server, passed through by pip-web at /m/music/app/ (web/app_proxy.py)
+port = 4533
+user_header = "Remote-User"         # the server trusts this header from 127.0.0.1 only (deploy/music-server.sh)
+user = "pip"                        # Pip's own account on it: playing songs and their pictures need no password
+signed = ["rest/stream", "rest/getCoverArt"]
+
+[settings.volume]
+default = 60
+explain = "The music's volume when it starts (0 to 100). \"Louder\" and \"quieter\" change it by 10."
+
+[settings.duck_volume]
+default = 12
+explain = "The music's volume while Pip is listening to you, thinking or talking (0 to 100), so you can hear each other."
+
+[settings.radio]
+default = true
+explain = "When the songs asked for run out, keep going with more like them (the same artists and genre) until someone says stop."
+
+[settings.offers]
+default = true
+explain = "Now and then, when people are hanging out and nothing's playing, Pip may offer to put some music on."
+
+[settings.offer_every_hours]
+default = 4
+explain = "Pip offers music at most once in this many hours."
+
+[settings.offer_hours]
+default = "10:00-22:00"
+explain = "Pip only offers music between these times (he still plays it whenever someone asks)."
+
+[settings.paused_minutes]
+default = 60
+explain = "Music paused this long is cleared away (the small now-playing strip goes off the monitor)."
+
+[claude]
+instructions = """
+Music (the household's own library on Pip's speaker; nothing from Spotify or YouTube): to play, reply with ONLY one \
+ACTION: {"do": "music", "op": "play", "query": "Taylor Swift"} (what matches: an artist, album, song or playlist; add \
+"kind": "artist", "album", "song" or "playlist" when it's clear), {"do": "music", "op": "play", "genre": "Jazz"}, or \
+your own picks for a mood or a person: {"do": "music", "op": "play", "picks": ["Song title - Artist", …]} (5 to 10, \
+only songs a look-up showed you). "op": "queue" instead of "play" adds them after what's playing. For a vague ask \
+("something chill", "something for studying", "what Sam likes"), first look up the library: ACTION {"do": "look", \
+"kind": "music", "query": "genres"} (or "playlists", "likes" for the asker's liked songs, or words to search for), \
+then pick from what's there, using what you know of their taste. Never name or pick music that isn't in the library. \
+While music is on (a line says so): {"do": "music", "op": "pause"} (op: pause, resume, skip, back, restart, stop, \
+louder, quieter, volume with "level" 0-100, mute, unmute, shuffle, radio_on, radio_off, like, show (big on the \
+monitor), hide).
+"""
+
+[monitor.music]                     # the big now-playing view ("Pip, show the music"): it covers the monitor
+label = "Music"
+size = [9, 8]
+once = true
+aliases = ["now playing", "song", "music player"]
+
+[dashboard]
+page = "index.html"
+label = "Music"
+group = "fun"
+icon = "🎵"
+tab = false

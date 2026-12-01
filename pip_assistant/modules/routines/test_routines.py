@@ -59,6 +59,16 @@ class FakeTodos(Module):
         return [{"id": "t1", "title": "laundry"}, {"id": "t2", "title": "call the bank"}]
 
 
+class FakeMusic(Module):
+    """The music module's api (D-156): remembers what it was asked to play."""
+    def __init__(self):
+        self.api, self.asked = self, []
+
+    async def play(self, what):
+        self.asked.append(what)
+        return ""
+
+
 @pytest.fixture
 def setup(tmp_path):
     clock = Clock()
@@ -66,7 +76,7 @@ def setup(tmp_path):
     reg = Registry.load({"thinker": {"location": "Lincoln, Nebraska"}}, infos=[read(ROOT / "routines")],
                         db_path=tmp_path / "pip.db", clock=clock, schedule=sched)
     home, cal = FakeHome(), FakeCalendar(clock)
-    reg.modules.update({"home_control": home, "calendar": cal, "todos": FakeTodos()})
+    reg.modules.update({"home_control": home, "calendar": cal, "todos": FakeTodos(), "music": FakeMusic()})
     r = reg.modules["routines"]
     r.reads.weather.data = {"temp": 30, "sky": "clear", "days": [{"high": 41, "low": 25, "rain": 40}]}
     r.reads.weather.fetched = 9e12   # (never stale)
@@ -96,6 +106,17 @@ async def test_goodnight_said_to_pip_runs_at_once(setup):
     assert said == "Goodnight! Your alarm's set for 7:30 AM. First thing tomorrow: Chemistry at 9 AM."
     await settle(r)
     assert home.switched == [("lights", False), ("fans", True)]
+    assert reg.modules["music"].asked == ["stop"]   # the music goes off too (D-156)
+
+
+async def test_a_music_step(setup):
+    reg, r, home, *_ = setup
+    assert check_steps([{"do": "music", "what": "  some   jazz "}]) == [{"do": "music", "what": "some jazz"}]
+    await r.dashboard("save", {"name": "Study time", "steps": [{"do": "music", "what": "lofi"}, {"do": "say", "text": "Focus!"}]})
+    assert await reg.action("routine").do(r.find("study time"), Call()) == "Focus!"
+    assert reg.modules["music"].asked == ["lofi"]
+    del reg.modules["music"]                         # music off: the step is skipped
+    assert await reg.action("routine").do(r.find("study time"), Call()) == "Focus!"
 
 
 async def test_goodnight_to_someone_else_isnt_for_pip(setup):

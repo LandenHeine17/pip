@@ -28,6 +28,12 @@ size = [3, 2]                       # [w, h] it likes on the 12 × 8 grid
 once = true                         # at most one on the screen
 aliases = ["die", "last roll"]      # other words for it
 
+# [app]                             # a web app the module runs beside Pip on this Pi, passed through by pip-web at
+# port = 4533                       # /m/<name>/app/ (only to 127.0.0.1; the music module's music server, D-156)
+# user_header = "Remote-User"       # the header the app trusts for who's signed in: pip-web removes it from browsers,
+# user = "pip"                      # and adds it, as this user, only on these paths
+# signed = ["rest/stream"]
+
 [dashboard]                         # a page on Pip's dashboard (in static/), listed in the dashboard's menu;
 page = "index.html"                 # it is served at /m/<name>/ and its requests reach module.py's dashboard()
 label = "Dice"

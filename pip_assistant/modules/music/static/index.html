@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pip · Music</title>
+<link rel="stylesheet" href="/pip.css">
+<style>
+.now{display:flex;gap:14px;align-items:center;padding:12px;border-radius:12px;background:var(--soft)}
+.now img,.now .art{width:96px;height:96px;object-fit:cover;border-radius:10px;flex-shrink:0;background:var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:2rem;color:var(--muted)}
+.now .main{flex:1;min-width:0}
+.now .title{font-weight:700}
+.meta{color:var(--muted);font-size:.84rem;margin-top:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+.chip{padding:4px 10px;border-radius:999px;background:var(--soft);font-size:.86rem}
+form{display:flex;gap:8px;margin:6px 0}
+form input{flex:1;min-width:0}
+h2{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:18px 0 6px}
+#said{min-height:1.2em;color:var(--muted);font-size:.9rem;margin-top:6px}
+.list{display:flex;flex-direction:column;gap:4px}
+.item{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--soft)}
+.item .what{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item button{padding:3px 9px;font-size:.8rem}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <div><h1>Music</h1><div class="sub">Your own music library on Pip's speaker (D-156)</div></div></div>
+</header>
+<section>
+  <div id="now"><div class="empty">Loading…</div></div>
+  <div class="row" id="buttons"></div>
+  <div id="said"></div>
+
+  <h2>Play something</h2>
+  <form id="find"><input id="query" placeholder="An artist, album, song, playlist or genre" maxlength="120" autocomplete="off"><button>Play</button></form>
+  <div class="row" id="genres"></div>
+  <div class="list" id="results"></div>
+
+  <h2>Up next</h2>
+  <div class="list" id="queue"></div>
+
+  <h2>The library</h2>
+  <div class="row"><a class="button" id="app" href="/m/music/app/" target="_blank" rel="noopener">Open the music app ↗</a>
+    <button id="scan">Look for new music</button><span class="sub" id="count"></span></div>
+  <div class="sub">The music is the files in the music folder on the Pi (<code>~/music</code>, a folder for each artist and album,
+    tagged with artist, album, title and genre). The music app is the household's own "Spotify": browse, make playlists
+    and listen on any of your devices (it plays on that device; Pip plays on his speaker). Log in with the account you
+    made when it was set up. New files are found within the hour, or straight away with "Look for new music".</div>
+
+  <h2>Things to say</h2>
+  <div class="row">
+    <span class="chip">"Pip, play some jazz"</span><span class="chip">"Pip, play Taylor Swift"</span>
+    <span class="chip">"Pip, put on something chill"</span><span class="chip">"Pip, play something Sam would like"</span>
+    <span class="chip">"Pip, play my liked songs"</span><span class="chip">"Pip, queue up …"</span>
+    <span class="chip">"Pip, pause"</span><span class="chip">"Pip, play"</span><span class="chip">"Pip, skip"</span>
+    <span class="chip">"Pip, go back"</span><span class="chip">"Pip, louder" / "quieter"</span>
+    <span class="chip">"Pip, volume 30"</span><span class="chip">"Pip, what's this song?"</span>
+    <span class="chip">"Pip, I like this song"</span><span class="chip">"Pip, shuffle"</span>
+    <span class="chip">"Pip, show the music"</span><span class="chip">"Pip, stop the radio"</span>
+    <span class="chip">"Pip, stop the music"</span>
+  </div>
+  <div class="sub">Say his name with each (or say it right after he's spoken): the controls are done at once, without
+    asking Claude. For a mood or a person, Claude looks through the library and picks songs that are there. When the
+    songs run out, the radio keeps going with more like them, until "stop the radio". The music plays quieter while Pip
+    listens or talks, waits while a video, game or party is on the monitor, and plays on a phone that has Pip.
+    Now and then, in the daytime, he may offer to put music on (<a href="/settings">Settings → music</a>).
+    "I like this song" keeps it in your liked songs (Settings → Your data) and stars it in the music app.</div>
+</section>
+</main>
+<script src="/pip.js"></script>
+<script>
+const time = (s) => { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const art = (s) => s.cover ? `<img src="${esc(s.cover)}" alt="">` : `<div class="art">♪</div>`;
+function show(r) {
+  const s = r.song;
+  $("now").innerHTML = s ? `<div class="now">${art(s)}<div class="main"><div class="title">${esc(s.title)}</div>
+      <div class="meta">${esc(s.artist)}${s.album ? " · " + esc(s.album) : ""}</div>
+      <div class="meta">${r.held ? "Waiting while the monitor shows something else" : r.playing ? "Playing" : "Paused"}
+        · about ${time(s.position)}${s.seconds ? " of " + time(s.seconds) : ""} · volume ${r.volume} · radio ${r.radio ? "on" : "off"}</div></div></div>`
+    : `<div class="empty">No music on.</div>`;
+  const b = (op, label) => `<button data-op="${op}">${label}</button>`;
+  $("buttons").innerHTML = !s ? (r.radio ? "" : b("radio_on", "Radio on")) : [r.playing ? b("pause", "Pause") : b("resume", "Play"),
+    b("back", "⏮ Back"), b("skip", "Skip ⏭"), b("quieter", "Quieter"), b("louder", "Louder"), b("shuffle", "Shuffle"),
+    r.radio ? b("radio_off", "Radio off") : b("radio_on", "Radio on"), r.big ? b("hide", "Take it off the monitor") : b("show", "Big on the monitor"),
+    b("stop", "Stop")].join("");
+  $("queue").innerHTML = (r.queue || []).map((x, i) => `<div class="item"><span class="what">${esc(x.title)} <span class="meta">· ${esc(x.artist)}</span></span>
+      ${i ? `<button data-up="${x.index}">↑</button>` : ""}<button data-rm="${x.index}">✕</button></div>`).join("") || `<div class="empty">Nothing queued.</div>`;
+  $("count").textContent = r.songs == null ? "The music app isn't answering: is it set up? (deploy/music-server.sh)" : `${r.songs} songs in the library.`;
+}
+async function load() { const r = await pip.act(pip.get("status")); if (r) show(r); }
+async function act(action, body) {
+  $("said").textContent = "…";
+  const r = await pip.act(pip.post(action, body));
+  if (r) { if (r.song !== undefined) show(r); $("said").textContent = r.said || ""; } else $("said").textContent = "";
+  return r;
+}
+document.addEventListener("click", async (ev) => {
+  const t = ev.target.closest("button"); if (!t) return;
+  if (t.dataset.op) act("control", { op: t.dataset.op });
+  else if (t.dataset.up) act("up", { index: Number(t.dataset.up) });
+  else if (t.dataset.rm) act("remove", { index: Number(t.dataset.rm) });
+  else if (t.dataset.play) act("play_song", { id: t.dataset.play, queue: t.dataset.queue === "1" });
+  else if (t.dataset.genre) act("play", { genre: t.dataset.genre });
+});
+$("find").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const q = $("query").value.trim(); if (!q) return;
+  const r = await pip.act(pip.post("search", { query: q }));
+  $("results").innerHTML = r ? (r.songs || []).slice(0, 15).map((s) => `<div class="item"><span class="what">${esc(s.title)} <span class="meta">· ${esc(s.artist)}</span></span>
+      <button data-play="${esc(s.id)}">Play</button><button data-play="${esc(s.id)}" data-queue="1">Queue</button></div>`).join("") : "";
+  if (r) act("play", { query: q });
+});
+$("scan").addEventListener("click", () => act("scan", {}));
+(async () => {
+  const r = await pip.act(pip.post("search", { query: "" }));
+  if (r) $("genres").innerHTML = (r.genres || []).slice(0, 16).map((g) => `<button data-genre="${esc(g.name)}">${esc(g.name)}</button>`).join("");
+})();
+pip.live(load);
+load();
+</script>
+</body>
+</html>

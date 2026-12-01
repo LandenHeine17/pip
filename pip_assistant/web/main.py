@@ -8,6 +8,8 @@
     /phone     the same screen on a phone, which can take over Pip's microphone and speaker (D-149): its sound
                goes through the websocket /api/phone, passed straight on to pip-ears (ears/remote.py)
     /m/<name>/ each module's own page (a module without one gets static/module.html, made from its module.toml)
+    /m/<name>/app/  a web app a module runs beside Pip on this Pi, passed through (web/app_proxy.py; the music
+               module's music server, D-156)
 
 pip-web keeps nothing itself: `/api/...` requests are passed to pip-core over the bus, and `listen`
 turns what pip-core publishes into live streams for the pages (`/api/stream`, `/api/tv/stream`).
@@ -44,6 +46,7 @@ from ..common import paths, vitals
 from ..common.weather import Weather
 from . import source
 from ..common.wire import SOUND, pack, read_message
+from .app_proxy import METHODS as APP_METHODS, make_proxy
 from .security import SameSite, is_monitor, module_get_allowed
 
 log = logging.getLogger("pip-web")
@@ -116,6 +119,7 @@ def build_app(bus, state: State, cfg: dict | None = None) -> Starlette:
     mods = {m.name: m for m in enabled_modules(cfg or {})}
     state.module_boxes = {m.name: list(m.boxes) for m in mods.values() if m.boxes}
     box_scripts = [f"/m/{name}/monitor.js" for name in state.module_boxes]   # each draws its module's boxes
+    app_proxy = make_proxy(mods)   # a module's own web app on this Pi, at /m/<name>/app/ (web/app_proxy.py, D-156)
 
     async def stylesheet(request):
         return Response(css, media_type="text/css", headers={"Cache-Control": "no-store"})
@@ -436,6 +440,8 @@ def build_app(bus, state: State, cfg: dict | None = None) -> Starlette:
                              Route("/phone.js", phone_script), Route("/phone-audio.js", phone_script),
                              Route("/api/phone/address", phone_address),
                              Route("/api/tv", tv_data), Route("/api/tv/stream", tv_stream), Route("/api/tv/vitals", tv_vitals),
+                             Route("/m/{name}/app", app_proxy, methods=APP_METHODS),
+                             Route("/m/{name}/app/{path:path}", app_proxy, methods=APP_METHODS),
                              Route("/m/{name}/", module_file), Route("/m/{name}/{path:path}", module_file),
                              Route("/api/m/{name}", module_api, methods=["GET", "POST"]),
                              Route("/api/health", health), Route("/api/trace", trace), Route("/api/conversation", conversation),

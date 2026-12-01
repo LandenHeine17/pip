@@ -66,4 +66,8 @@ case $CODE in
   2) echo "Stopped before anything changed (see above)." ;;
   *) echo "PROBLEM: Pip may not be running properly. See above and ~/pip-app/release.log." ;;
 esac
+# The music server runs beside Pip, set up once by its own script (D-156).
+if [ "$CODE" = 0 ] && ! systemctl --user is-active --quiet pip-music 2>/dev/null; then
+  echo "Music: the music server isn't running. To set it up (once): sh ~/pip/deploy/music-server.sh"
+fi
 exit $CODE

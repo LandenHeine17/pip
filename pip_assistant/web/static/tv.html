@@ -797,7 +797,16 @@ const MODULE_BOXES = {};
 const H = { fill, esc, none, at, serverNow, state: () => shown(),   // what a module's drawing may use
             soundHere: () => window.PipPhone ? window.PipPhone.active : Boolean(data.sound_here),
             isMonitor: () => Boolean(data.monitor) && location.pathname !== "/phone" };
-window.PipMonitor = { box(kind, draw) { MODULE_BOXES[kind] = draw; redraw(kind); } };
+// listen(kind, fn): fn(data, h) gets what that module's tv() sent for `kind` each time the monitor's data comes,
+// whether or not a box of that kind is on the screen: for something that carries on without a box of its own (the
+// music playing, with its small now-playing strip drawn by the module itself, D-156).
+const LISTENERS = {};
+function tellListeners() {
+  for (const [kind, fns] of Object.entries(LISTENERS))
+    for (const fn of fns) { try { fn((data.boxes || {})[kind] || {}, H); } catch (e) { console.error(kind, e); } }
+}
+window.PipMonitor = { box(kind, draw) { MODULE_BOXES[kind] = draw; redraw(kind); },
+                      listen(kind, fn) { (LISTENERS[kind] = LISTENERS[kind] || []).push(fn); fn((data.boxes || {})[kind] || {}, H); } };
 const loadedScripts = new Set();
 function loadBoxScripts(urls) {
   for (const url of urls || []) {
@@ -916,7 +925,7 @@ async function refresh() {
       if (showScreen(r.layout.view) && live.shownOnce) wakeRail();
       live.shownOnce = true;
     }
-    showBanner(); redraw(); showState();
+    showBanner(); redraw(); showState(); tellListeners();
   } catch { /* the stream reconnects */ }
 }
 // The corner icons (D-128): from pip-core's face_status, refreshed every minute.
